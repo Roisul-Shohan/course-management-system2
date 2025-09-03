@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Course Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="css/styles.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fas fa-graduation-cap"></i> Course Management System</a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3">Welcome, <span id="studentName">Student</span>!</span>
+                <a class="nav-link" href="index.html">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-12">
+                <h2><i class="fas fa-user-graduate"></i> Student Dashboard</h2>
+                <hr>
+            </div>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Enrolled Courses</h5>
+                        <h2 id="enrolledCount">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Total Credits</h5>
+                        <h2 id="totalCredits">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Pending Assignments</h5>
+                        <h2 id="pendingAssignments">0</h2>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <h5 class="card-title">Current GPA</h5>
+                        <h2 id="currentGPA">0.0</h2>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notifications Section -->
+        <div class="row mb-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header bg-gradient" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                        <h5 class="text-white mb-0"><i class="fas fa-bell"></i> Notifications & Messages</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="notificationsContainer">
+                            <!-- Notifications will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-book"></i> My Enrolled Courses</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="enrolledCoursesTable">
+                            <!-- Enrolled courses will be loaded here dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-tools"></i> Student Actions</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-primary w-100 mb-3" onclick="openStudentActionCenter()">
+                            <i class="fas fa-graduation-cap"></i> Student Action Center
+                        </button>
+                        <button class="btn btn-secondary w-100" onclick="toggleDarkMode()">
+                            <i class="fas fa-moon"></i> Toggle Dark Mode
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Personalize the dashboard based on logged-in user
+        document.addEventListener('DOMContentLoaded', function () {
+            // Clear default notifications first
+            localStorage.setItem('announcements', JSON.stringify([]));
+            localStorage.setItem('assignments', JSON.stringify([]));
+            localStorage.setItem('officeHours', JSON.stringify([]));
+            
+            // Apply saved theme
+            const settings = JSON.parse(localStorage.getItem('systemSettings') || '{}');
+            applyTheme(settings.darkMode || false);
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+
+            if (currentUser.username) {
+                // Update welcome message
+                document.getElementById('studentName').textContent = currentUser.username;
+
+                // Update page title
+                document.title = `${currentUser.username} - Student Dashboard - Course Management System`;
+
+                // Load student data
+                loadStudentData();
+            }
+        });
+
+        function applyTheme(isDarkMode) {
+            const body = document.body;
+            if (isDarkMode) {
+                body.classList.add('dark-mode');
+                body.classList.remove('light-mode');
+            } else {
+                body.classList.add('light-mode');
+                body.classList.remove('dark-mode');
+            }
+        }
+
+        function loadStudentData() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const grades = JSON.parse(localStorage.getItem('grades') || '{}');
+
+            // Find courses where this student is enrolled
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            // Calculate pending assignments
+            const pendingAssignments = assignments.filter(assignment => {
+                return enrolledCourses.some(course => course.id === assignment.courseId);
+            }).length;
+
+            // Calculate GPA
+            let totalCredits = 0;
+            let totalGradePoints = 0;
+            
+            enrolledCourses.forEach(course => {
+                const studentGrade = grades[course.id]?.[currentUser.id];
+                totalCredits += parseInt(course.credits);
+                
+                if (studentGrade && studentGrade !== 'Not graded') {
+                    let gradePoints = 0;
+                    if (!isNaN(studentGrade)) {
+                        const percentage = parseInt(studentGrade);
+                        if (percentage >= 90) gradePoints = 4.0;
+                        else if (percentage >= 80) gradePoints = 3.0;
+                        else if (percentage >= 70) gradePoints = 2.0;
+                        else if (percentage >= 60) gradePoints = 1.0;
+                        else gradePoints = 0.0;
+                    }
+                    totalGradePoints += gradePoints * parseInt(course.credits);
+                }
+            });
+
+            const gpa = totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : '0.0';
+
+            // Update dashboard stats
+            document.getElementById('enrolledCount').textContent = enrolledCourses.length;
+            document.getElementById('totalCredits').textContent = enrolledCourses.reduce((sum, course) => sum + parseInt(course.credits), 0);
+            document.getElementById('pendingAssignments').textContent = pendingAssignments;
+            document.getElementById('currentGPA').textContent = gpa;
+
+            // Load enrolled courses table and notifications
+            loadEnrolledCourses(enrolledCourses);
+            loadNotifications();
+        }
+
+        function loadEnrolledCourses(enrolledCourses) {
+            const container = document.getElementById('enrolledCoursesTable');
+
+            if (enrolledCourses.length === 0) {
+                container.innerHTML = '<p class="text-muted">You are not enrolled in any courses yet. Browse available courses to get started!</p>';
+                return;
+            }
+
+            let html = `
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Title</th>
+                            <th>Teacher</th>
+                            <th>Credits</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            enrolledCourses.forEach(course => {
+                html += `
+                    <tr>
+                        <td>${course.code}</td>
+                        <td>${course.title}</td>
+                        <td>${course.teacherName}</td>
+                        <td>${course.credits}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewCourseDetails(${course.id})">View Details</button>
+                            <button class="btn btn-sm btn-danger" onclick="dropCourse(${course.id})">Drop Course</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+            container.innerHTML = html;
+        }
+
+        function showAvailableCourses() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+
+            // Find courses where this student is NOT enrolled
+            const availableCourses = courses.filter(course =>
+                !course.students.some(student => student.id === currentUser.id)
+            );
+
+            if (availableCourses.length === 0) {
+                alert('No available courses at this time.');
+                return;
+            }
+
+            let courseList = 'Available Courses:\n\n';
+            availableCourses.forEach(course => {
+                courseList += `${course.code}: ${course.title}\n`;
+                courseList += `Teacher: ${course.teacherName}\n`;
+                courseList += `Credits: ${course.credits}\n\n`;
+            });
+
+            const courseCode = prompt(courseList + '\nEnter the course code to register:');
+            if (courseCode) {
+                enrollInCourse(courseCode);
+            }
+        }
+
+        function enrollInCourse(courseCode) {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            
+            // Verify user is a student
+            if (currentUser.role !== 'student') {
+                alert('Only students can enroll in courses!');
+                return;
+            }
+
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const course = courses.find(c => c.code === courseCode);
+            if (!course) {
+                alert('Course not found!');
+                return;
+            }
+
+            // Check if already enrolled
+            if (course.students.some(student => student.id === currentUser.id)) {
+                alert('You are already enrolled in this course!');
+                return;
+            }
+
+            // Add student to course
+            course.students.push({
+                id: currentUser.id,
+                username: currentUser.username,
+                fullName: currentUser.fullName,
+                enrollmentDate: new Date().toISOString()
+            });
+
+            localStorage.setItem('courses', JSON.stringify(courses));
+            alert(`Successfully registered for ${course.code}: ${course.title}`);
+
+            // Refresh dashboard
+            loadStudentData();
+        }
+
+        function dropCourse() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            if (enrolledCourses.length === 0) {
+                alert('You are not enrolled in any courses yet.');
+                return;
+            }
+
+            // Create a form dialog
+            const formHTML = `
+                <div class="modal" id="dropCourseModal" tabindex="-1" style="display: block; background-color: rgba(0,0,0,0.5);">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Drop Course</h5>
+                                <button type="button" class="btn-close" onclick="closeDropCourseModal()"></button>
+                            </div>
+                            <div class="modal-body">
+                                <form id="dropCourseForm">
+                                    <div class="mb-3">
+                                        <label for="courseSelect" class="form-label">Select Course to Drop</label>
+                                        <select class="form-select" id="courseSelect" required>
+                                            <option value="" selected disabled>Choose a course...</option>
+                                            ${enrolledCourses.map(course => `
+                                                <option value="${course.id}">${course.code} - ${course.title}</option>
+                                            `).join('')}
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" id="confirmDrop" required>
+                                            <label class="form-check-label" for="confirmDrop">
+                                                I understand that dropping this course may affect my academic progress and cannot be undone.
+                                            </label>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" onclick="closeDropCourseModal()">Cancel</button>
+                                <button type="button" class="btn btn-danger" onclick="submitDropCourseForm()">Drop Course</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Add the form to the body
+            const formContainer = document.createElement('div');
+            formContainer.id = 'dropCourseModalContainer';
+            formContainer.innerHTML = formHTML;
+            document.body.appendChild(formContainer);
+        }
+
+        function closeDropCourseModal() {
+            const formContainer = document.getElementById('dropCourseModalContainer');
+            if (formContainer) {
+                document.body.removeChild(formContainer);
+            }
+        }
+
+        function submitDropCourseForm() {
+            const courseId = document.getElementById('courseSelect').value;
+            const confirmDrop = document.getElementById('confirmDrop').checked;
+
+            if (!courseId) {
+                alert('Please select a course to drop.');
+                return;
+            }
+
+            if (!confirmDrop) {
+                alert('Please confirm that you understand the implications of dropping this course.');
+                return;
+            }
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            
+            // Find the course
+            const courseIndex = courses.findIndex(course => course.id === courseId);
+            if (courseIndex === -1) {
+                alert('Course not found.');
+                return;
+            }
+
+            // Find the student in the course
+            const studentIndex = courses[courseIndex].students.findIndex(student => student.id === currentUser.id);
+            if (studentIndex === -1) {
+                alert('You are not enrolled in this course.');
+                return;
+            }
+
+            // Remove the student from the course
+            courses[courseIndex].students.splice(studentIndex, 1);
+            localStorage.setItem('courses', JSON.stringify(courses));
+
+            // Close the modal
+            closeDropCourseModal();
+
+            // Show success message
+            alert(`You have successfully dropped ${courses[courseIndex].code} - ${courses[courseIndex].title}.`);
+        }
+
+        function viewCourseDetails(courseId) {
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const course = courses.find(c => c.id === courseId);
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const grades = JSON.parse(localStorage.getItem('grades') || '{}');
+
+            if (course) {
+                let details = `Course Details:\n\n`;
+                details += `Code: ${course.code}\n`;
+                details += `Title: ${course.title}\n`;
+                details += `Teacher: ${course.teacherName}\n`;
+                details += `Credits: ${course.credits}\n`;
+                details += `Description: ${course.description || 'No description available'}\n\n`;
+
+                // Check if student has a grade for this course
+                const studentGrade = grades[course.id]?.[currentUser.id];
+                if (studentGrade) {
+                    details += `Your Grade: ${studentGrade}\n`;
+                } else {
+                    details += `Your Grade: Not graded yet\n`;
+                }
+
+                details += `Enrollment Date: ${new Date(course.students.find(s => s.id === currentUser.id)?.enrollmentDate).toLocaleDateString()}`;
+
+                alert(details);
+            }
+        }
+
+        function viewAllEvents() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            if (enrolledCourses.length === 0) {
+                alert('You are not enrolled in any courses yet.');
+                return;
+            }
+
+            let events = 'Your Upcoming Events:\n\n';
+
+            enrolledCourses.forEach((course, index) => {
+                events += `${index + 1}. ${course.code} - Assignment Due\n`;
+                events += `   Due: Tomorrow, 11:59 PM\n\n`;
+
+                events += `${index + 2}. ${course.code} - Quiz\n`;
+                events += `   Date: Friday, 2:00 PM\n\n`;
+
+                events += `${index + 3}. ${course.code} - Final Exam\n`;
+                events += `   Date: Next Week, 10:00 AM\n\n`;
+            });
+
+            events += 'Total Events: ' + (enrolledCourses.length * 3);
+
+            alert(events);
+        }
+
+        function viewMyGrades() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const grades = JSON.parse(localStorage.getItem('grades') || '{}');
+
+            // Find courses where this student is enrolled
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            if (enrolledCourses.length === 0) {
+                alert('You are not enrolled in any courses yet.');
+                return;
+            }
+
+            let gradeReport = 'My Grade Report\n\n';
+            let totalCredits = 0;
+            let totalGradePoints = 0;
+
+            enrolledCourses.forEach(course => {
+                const studentGrade = grades[course.id]?.[currentUser.id] || 'Not graded';
+                gradeReport += `${course.code}: ${course.title}\n`;
+                gradeReport += `Teacher: ${course.teacherName}\n`;
+                gradeReport += `Credits: ${course.credits}\n`;
+                gradeReport += `Grade: ${studentGrade}\n\n`;
+
+                totalCredits += parseInt(course.credits);
+
+                // Calculate grade points (simple conversion)
+                if (studentGrade !== 'Not graded') {
+                    let gradePoints = 0;
+                    if (studentGrade.includes('A')) gradePoints = 4.0;
+                    else if (studentGrade.includes('B')) gradePoints = 3.0;
+                    else if (studentGrade.includes('C')) gradePoints = 2.0;
+                    else if (studentGrade.includes('D')) gradePoints = 1.0;
+                    else if (studentGrade.includes('F')) gradePoints = 0.0;
+                    else if (!isNaN(studentGrade)) {
+                        // If it's a percentage, convert to letter grade
+                        const percentage = parseInt(studentGrade);
+                        if (percentage >= 90) gradePoints = 4.0;
+                        else if (percentage >= 80) gradePoints = 3.0;
+                        else if (percentage >= 70) gradePoints = 2.0;
+                        else if (percentage >= 60) gradePoints = 1.0;
+                        else gradePoints = 0.0;
+                    }
+
+                    totalGradePoints += gradePoints * parseInt(course.credits);
+                }
+            });
+
+            const gpa = totalCredits > 0 ? (totalGradePoints / totalCredits).toFixed(2) : 'N/A';
+
+            gradeReport += `\n--- Summary ---\n`;
+            gradeReport += `Total Credits: ${totalCredits}\n`;
+            gradeReport += `GPA: ${gpa}\n`;
+            gradeReport += `Courses Enrolled: ${enrolledCourses.length}`;
+
+            alert(gradeReport);
+        }
+
+        function loadNotifications() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const announcements = JSON.parse(localStorage.getItem('announcements') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const officeHours = JSON.parse(localStorage.getItem('officeHours') || '[]');
+            
+            const container = document.getElementById('notificationsContainer');
+            
+            // Filter notifications for this student
+            const studentAnnouncements = announcements.filter(ann => 
+                ann.targetStudents.includes(currentUser.id) || ann.targetStudents.includes('all')
+            );
+            
+            const studentAssignments = assignments.filter(assignment => {
+                const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+                const enrolledCourses = courses.filter(course =>
+                    course.students.some(student => student.id === currentUser.id)
+                );
+                return enrolledCourses.some(course => course.id === assignment.courseId);
+            });
+
+            let html = '';
+            
+            // Only show notifications if there are real ones from teachers/admin
+            if (studentAnnouncements.length === 0 && studentAssignments.length === 0 && officeHours.length === 0) {
+                html = '<p class="text-muted text-center py-4"><i class="fas fa-inbox me-2"></i>No notifications yet. Check back later for updates from your teachers.</p>';
+            } else {
+                // Announcements
+                studentAnnouncements.forEach((announcement, index) => {
+                    html += `
+                        <div class="alert alert-info d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-bullhorn me-3"></i>
+                                <div>
+                                    <strong>Announcement:</strong> ${announcement.message}
+                                    <br><small class="text-muted">From: ${announcement.teacherName} | ${new Date(announcement.date).toLocaleDateString()}</small>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification('announcement', ${announcement.id || index})" title="Delete notification">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+
+                // Assignments
+                studentAssignments.forEach((assignment, index) => {
+                    const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+                    const course = courses.find(c => c.id === assignment.courseId);
+                    html += `
+                        <div class="alert alert-warning d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-tasks me-3"></i>
+                                <div>
+                                    <strong>New Assignment:</strong> ${assignment.title}
+                                    <br><small class="text-muted">Course: ${course?.code} | Due: ${assignment.dueDate}</small>
+                                    <br><small>${assignment.description}</small>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification('assignment', ${assignment.id || index})" title="Delete notification">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+
+                // Office Hours
+                officeHours.forEach((oh, index) => {
+                    html += `
+                        <div class="alert alert-success d-flex align-items-center justify-content-between mb-3">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-clock me-3"></i>
+                                <div>
+                                    <strong>Office Hours:</strong> ${oh.teacherName}
+                                    <br><small class="text-muted">Date: ${oh.date} | Time: ${oh.time} | Location: ${oh.location}</small>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteNotification('officeHours', ${oh.id || index})" title="Delete notification">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    `;
+                });
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function deleteNotification(type, id) {
+            if (confirm('Are you sure you want to delete this notification?')) {
+                let notifications = [];
+                
+                if (type === 'announcement') {
+                    notifications = JSON.parse(localStorage.getItem('announcements') || '[]');
+                    notifications = notifications.filter((item, index) => (item.id || index) !== id);
+                    localStorage.setItem('announcements', JSON.stringify(notifications));
+                } else if (type === 'assignment') {
+                    notifications = JSON.parse(localStorage.getItem('assignments') || '[]');
+                    notifications = notifications.filter((item, index) => (item.id || index) !== id);
+                    localStorage.setItem('assignments', JSON.stringify(notifications));
+                } else if (type === 'officeHours') {
+                    notifications = JSON.parse(localStorage.getItem('officeHours') || '[]');
+                    notifications = notifications.filter((item, index) => (item.id || index) !== id);
+                    localStorage.setItem('officeHours', JSON.stringify(notifications));
+                }
+                
+                // Refresh notifications
+                loadNotifications();
+                loadStudentData(); // Refresh stats too
+            }
+        }
+
+        function openStudentActionCenter() {
+            // Remove existing modal if any
+            const existingModal = document.getElementById('studentActionModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            const modalHTML = `
+                <div class="modal fade" id="studentActionModal" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl modal-dialog-centered">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); border: none;">
+                                <h5 class="modal-title text-white"><i class="fas fa-graduation-cap me-2"></i>Student Action Center</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4" id="studentModalBody">
+                                <div class="row g-4">
+                                    <!-- Browse Courses -->
+                                    <div class="col-md-6">
+                                        <div class="action-card p-4 border-0 rounded-4 h-100 shadow-sm" style="background: linear-gradient(135deg, rgba(40, 167, 69, 0.1) 0%, rgba(32, 201, 151, 0.1) 100%); border-left: 4px solid #28a745 !important;">
+                                            <div class="d-flex align-items-center mb-3">
+                                                <div class="action-icon me-3" style="background: linear-gradient(135deg, #28a745, #20c997); color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(40, 167, 69, 0.3);">
+                                                    <i class="fas fa-search fa-lg"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1 fw-bold text-dark">Browse & Enroll</h6>
+                                                    <small class="text-muted">Find and enroll in available courses</small>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="availableCourses" class="form-label">Available Courses</label>
+                                                <select class="form-select" id="availableCourses">
+                                                    <option value="">Select a course to enroll</option>
+                                                </select>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="button" class="btn btn-success" onclick="enrollInSelectedCourse()">
+                                                    <i class="fas fa-plus"></i> Enroll in Course
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- View Grades -->
+                                    <div class="col-md-6">
+                                        <div class="action-card p-4 border-0 rounded-4 h-100 shadow-sm" style="background: linear-gradient(135deg, rgba(0, 123, 255, 0.1) 0%, rgba(102, 126, 234, 0.1) 100%); border-left: 4px solid #007bff !important;">
+                                            <div class="d-flex align-items-center mb-3">
+                                                <div class="action-icon me-3" style="background: linear-gradient(135deg, #007bff, #667eea); color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.3);">
+                                                    <i class="fas fa-chart-line fa-lg"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1 fw-bold text-dark">View Grades</h6>
+                                                    <small class="text-muted">Check your academic performance</small>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="gradesCourse" class="form-label">Select Course</label>
+                                                <select class="form-select" id="gradesCourse">
+                                                    <option value="">Select course to view grades</option>
+                                                </select>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="button" class="btn btn-primary" onclick="viewSelectedCourseGrades()">
+                                                    <i class="fas fa-eye"></i> View Grades
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Drop Course -->
+                                    <div class="col-md-6">
+                                        <div class="action-card p-4 border-0 rounded-4 h-100 shadow-sm" style="background: linear-gradient(135deg, rgba(220, 53, 69, 0.1) 0%, rgba(255, 193, 7, 0.1) 100%); border-left: 4px solid #dc3545 !important;">
+                                            <div class="d-flex align-items-center mb-3">
+                                                <div class="action-icon me-3" style="background: linear-gradient(135deg, #dc3545, #ffc107); color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(220, 53, 69, 0.3);">
+                                                    <i class="fas fa-times fa-lg"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1 fw-bold text-dark">Drop Course</h6>
+                                                    <small class="text-muted">Withdraw from enrolled courses</small>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="dropCourse" class="form-label">Select Course to Drop</label>
+                                                <select class="form-select" id="dropCourse">
+                                                    <option value="">Select course to drop</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" id="confirmDrop">
+                                                <label class="form-check-label" for="confirmDrop">
+                                                    I understand the consequences of dropping this course
+                                                </label>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="button" class="btn btn-danger" onclick="dropSelectedCourse()">
+                                                    <i class="fas fa-trash"></i> Drop Course
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- View Schedule -->
+                                    <div class="col-md-6">
+                                        <div class="action-card p-4 border-0 rounded-4 h-100 shadow-sm" style="background: linear-gradient(135deg, rgba(111, 66, 193, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%); border-left: 4px solid #6f42c1 !important;">
+                                            <div class="d-flex align-items-center mb-3">
+                                                <div class="action-icon me-3" style="background: linear-gradient(135deg, #6f42c1, #8b5cf6); color: white; width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(111, 66, 193, 0.3);">
+                                                    <i class="fas fa-calendar fa-lg"></i>
+                                                </div>
+                                                <div>
+                                                    <h6 class="mb-1 fw-bold text-dark">My Schedule</h6>
+                                                    <small class="text-muted">View assignments and events</small>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="scheduleType" class="form-label">Schedule Type</label>
+                                                <select class="form-select" id="scheduleType">
+                                                    <option value="assignments">Assignments & Deadlines</option>
+                                                    <option value="office-hours">Office Hours</option>
+                                                    <option value="all">All Events</option>
+                                                </select>
+                                            </div>
+                                            <div class="d-grid">
+                                                <button type="button" class="btn btn-purple" style="background: linear-gradient(135deg, #6f42c1, #8b5cf6); border: none;" onclick="viewSchedule()">
+                                                    <i class="fas fa-calendar-alt"></i> View Schedule
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Add modal to body
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            // Populate dropdowns
+            populateStudentActionDropdowns();
+
+            // Show modal
+            const modal = new bootstrap.Modal(document.getElementById('studentActionModal'));
+            modal.show();
+
+            // Apply dark mode styling if enabled
+            if (document.body.classList.contains('dark-mode')) {
+                const modalBody = document.getElementById('studentModalBody');
+                const modalContent = document.querySelector('#studentActionModal .modal-content');
+                const modalFooter = document.querySelector('#studentActionModal .modal-footer');
+                const actionCards = document.querySelectorAll('#studentActionModal .action-card');
+                
+                modalBody.style.backgroundColor = '#000000';
+                modalBody.style.color = '#ffffff';
+                modalContent.style.backgroundColor = '#000000';
+                modalContent.style.color = '#ffffff';
+                modalFooter.style.backgroundColor = '#000000';
+                modalFooter.style.color = '#ffffff';
+                
+                actionCards.forEach(card => {
+                    card.style.backgroundColor = '#1a1a1a';
+                    card.style.color = '#ffffff';
+                    card.style.border = '1px solid #333333';
+                    
+                    // Fix text colors
+                    const labels = card.querySelectorAll('.form-label, h6, .fw-bold');
+                    labels.forEach(label => label.style.color = '#ffffff');
+                    
+                    const inputs = card.querySelectorAll('.form-control, .form-select');
+                    inputs.forEach(input => {
+                        input.style.backgroundColor = '#333333';
+                        input.style.color = '#ffffff';
+                        input.style.border = '1px solid #555555';
+                    });
+                    
+                    const smallTexts = card.querySelectorAll('small, .text-muted');
+                    smallTexts.forEach(text => text.style.color = '#cccccc');
+                    
+                    const checkLabels = card.querySelectorAll('.form-check-label');
+                    checkLabels.forEach(label => label.style.color = '#ffffff');
+                });
+            }
+        }
+
+        function populateStudentActionDropdowns() {
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+
+            // Available courses (not enrolled)
+            const availableCourses = courses.filter(course =>
+                !course.students.some(student => student.id === currentUser.id)
+            );
+
+            // Enrolled courses
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            // Populate available courses dropdown
+            const availableSelect = document.getElementById('availableCourses');
+            availableSelect.innerHTML = '<option value="">Select a course to enroll</option>';
+            availableCourses.forEach(course => {
+                availableSelect.innerHTML += `<option value="${course.id}">${course.code} - ${course.title} (${course.credits} credits)</option>`;
+            });
+
+            // Populate grades course dropdown
+            const gradesSelect = document.getElementById('gradesCourse');
+            gradesSelect.innerHTML = '<option value="">Select course to view grades</option>';
+            enrolledCourses.forEach(course => {
+                gradesSelect.innerHTML += `<option value="${course.id}">${course.code} - ${course.title}</option>`;
+            });
+
+            // Populate drop course dropdown
+            const dropSelect = document.getElementById('dropCourse');
+            dropSelect.innerHTML = '<option value="">Select course to drop</option>';
+            enrolledCourses.forEach(course => {
+                dropSelect.innerHTML += `<option value="${course.id}">${course.code} - ${course.title}</option>`;
+            });
+        }
+
+        function enrollInSelectedCourse() {
+            const courseId = parseInt(document.getElementById('availableCourses').value);
+            if (!courseId) {
+                alert('Please select a course to enroll in.');
+                return;
+            }
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            
+            // Verify user is a student
+            if (currentUser.role !== 'student') {
+                alert('Only students can enroll in courses!');
+                return;
+            }
+
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const course = courses.find(c => c.id === courseId);
+
+            if (!course) {
+                alert('Course not found!');
+                return;
+            }
+
+            // Check if already enrolled
+            if (course.students.some(student => student.id === currentUser.id)) {
+                alert('You are already enrolled in this course!');
+                return;
+            }
+
+            // Add student to course
+            course.students.push({
+                id: currentUser.id,
+                username: currentUser.username,
+                fullName: currentUser.fullName,
+                enrollmentDate: new Date().toISOString()
+            });
+
+            localStorage.setItem('courses', JSON.stringify(courses));
+            alert(`Successfully enrolled in ${course.code}: ${course.title}`);
+
+            // Close modal and refresh dashboard
+            bootstrap.Modal.getInstance(document.getElementById('studentActionModal')).hide();
+            loadStudentData();
+        }
+
+        function viewSelectedCourseGrades() {
+            const courseId = parseInt(document.getElementById('gradesCourse').value);
+            if (!courseId) {
+                alert('Please select a course to view grades.');
+                return;
+            }
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const grades = JSON.parse(localStorage.getItem('grades') || '{}');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+
+            const course = courses.find(c => c.id === courseId);
+            const studentGrade = grades[courseId]?.[currentUser.id] || 'Not graded';
+            const courseAssignments = assignments.filter(a => a.courseId === courseId);
+
+            let gradeInfo = `Grade Report for ${course.code}: ${course.title}\n\n`;
+            gradeInfo += `Teacher: ${course.teacherName}\n`;
+            gradeInfo += `Credits: ${course.credits}\n`;
+            gradeInfo += `Overall Grade: ${studentGrade}\n\n`;
+
+            if (courseAssignments.length > 0) {
+                gradeInfo += `Assignments:\n`;
+                courseAssignments.forEach((assignment, index) => {
+                    gradeInfo += `${index + 1}. ${assignment.title}\n`;
+                    gradeInfo += `   Due: ${assignment.dueDate}\n`;
+                    gradeInfo += `   Description: ${assignment.description}\n\n`;
+                });
+            } else {
+                gradeInfo += `No assignments posted yet.\n`;
+            }
+
+            alert(gradeInfo);
+        }
+
+        function dropSelectedCourse() {
+            const courseId = parseInt(document.getElementById('dropCourse').value);
+            const confirmed = document.getElementById('confirmDrop').checked;
+
+            if (!courseId) {
+                alert('Please select a course to drop.');
+                return;
+            }
+
+            if (!confirmed) {
+                alert('Please confirm that you understand the consequences of dropping this course.');
+                return;
+            }
+
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const course = courses.find(c => c.id === courseId);
+
+            if (!course) {
+                alert('Course not found!');
+                return;
+            }
+
+            // Remove student from course
+            const studentIndex = course.students.findIndex(student => student.id === currentUser.id);
+            if (studentIndex !== -1) {
+                course.students.splice(studentIndex, 1);
+                localStorage.setItem('courses', JSON.stringify(courses));
+                alert(`Successfully dropped ${course.code}: ${course.title}`);
+
+                // Close modal and refresh dashboard
+                bootstrap.Modal.getInstance(document.getElementById('studentActionModal')).hide();
+                loadStudentData();
+            } else {
+                alert('You are not enrolled in this course.');
+            }
+        }
+
+        function viewSchedule() {
+            const scheduleType = document.getElementById('scheduleType').value;
+            const currentUser = JSON.parse(sessionStorage.getItem('currentUser') || '{}');
+            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
+            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
+            const officeHours = JSON.parse(localStorage.getItem('officeHours') || '[]');
+            
+            const enrolledCourses = courses.filter(course =>
+                course.students.some(student => student.id === currentUser.id)
+            );
+
+            let scheduleInfo = '';
+
+            if (scheduleType === 'assignments' || scheduleType === 'all') {
+                const courseAssignments = assignments.filter(assignment => {
+                    return enrolledCourses.some(course => course.id === assignment.courseId);
+                });
+
+                scheduleInfo += 'ASSIGNMENTS & DEADLINES:\n\n';
+                if (courseAssignments.length === 0) {
+                    scheduleInfo += 'No assignments posted yet.\n\n';
+                } else {
+                    courseAssignments.forEach((assignment, index) => {
+                        const course = courses.find(c => c.id === assignment.courseId);
+                        scheduleInfo += `${index + 1}. ${assignment.title}\n`;
+                        scheduleInfo += `   Course: ${course?.code}\n`;
+                        scheduleInfo += `   Due: ${assignment.dueDate}\n`;
+                        scheduleInfo += `   Description: ${assignment.description}\n\n`;
+                    });
+                }
+            }
+
+            if (scheduleType === 'office-hours' || scheduleType === 'all') {
+                scheduleInfo += 'OFFICE HOURS:\n\n';
+                if (officeHours.length === 0) {
+                    scheduleInfo += 'No office hours scheduled.\n\n';
+                } else {
+                    officeHours.forEach((oh, index) => {
+                        scheduleInfo += `${index + 1}. ${oh.teacherName}\n`;
+                        scheduleInfo += `   Date: ${oh.date}\n`;
+                        scheduleInfo += `   Time: ${oh.time}\n`;
+                        scheduleInfo += `   Location: ${oh.location}\n\n`;
+                    });
+                }
+            }
+
+            if (scheduleType === 'all') {
+                scheduleInfo += `\nSUMMARY:\n`;
+                scheduleInfo += `Enrolled Courses: ${enrolledCourses.length}\n`;
+                scheduleInfo += `Pending Assignments: ${assignments.filter(a => enrolledCourses.some(c => c.id === a.courseId)).length}\n`;
+                scheduleInfo += `Available Office Hours: ${officeHours.length}`;
+            }
+
+            alert(scheduleInfo || 'No schedule information available.');
+        }
+
+        function toggleDarkMode() {
+            const body = document.body;
+            const isDarkMode = body.classList.toggle('dark-mode');
+            body.classList.toggle('light-mode', !isDarkMode);
+
+            // Save preference
+            const settings = JSON.parse(localStorage.getItem('systemSettings') || '{}');
+            settings.darkMode = isDarkMode;
+            localStorage.setItem('systemSettings', JSON.stringify(settings));
+        }
+    </script>
+</body>
+
+</html>
+<script src='js/darkMode.js'></script>
