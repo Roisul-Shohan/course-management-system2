@@ -1,11 +1,13 @@
 package com.coursemanagement.servlet;
 
-import com.coursemanagement.dao.UserDAO;
+import com.coursemanagement.dao.UserDAOMySQL;
 import com.coursemanagement.dao.CourseDAO;
 import com.coursemanagement.model.User;
 import com.coursemanagement.model.Course;
 import com.coursemanagement.service.EmailService;
+import com.coursemanagement.service.EmailNotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -20,17 +22,27 @@ import java.util.Map;
 
 @WebServlet("/api/admin/*")
 public class AdminServlet extends HttpServlet {
-    private UserDAO userDAO;
+    private UserDAOMySQL userDAO;
     private CourseDAO courseDAO;
     private EmailService emailService;
+    private EmailNotificationService emailNotificationService;
     private ObjectMapper objectMapper;
 
     @Override
     public void init() throws ServletException {
-        userDAO = new UserDAO();
+        userDAO = new UserDAOMySQL();
         courseDAO = new CourseDAO();
         emailService = new EmailService();
+        emailNotificationService = new EmailNotificationService();
         objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+        
+        // Test email service on startup
+        System.out.println("🔧 AdminServlet initialized, testing email service...");
+        boolean emailConnected = emailService.testEmailConnection();
+        if (!emailConnected) {
+            System.err.println("⚠️ Email service is not working - emails will fail to send but system will continue to function");
+        }
     }
 
     @Override
@@ -53,6 +65,8 @@ public class AdminServlet extends HttpServlet {
                 response.getWriter().write(objectMapper.writeValueAsString(allUsers));
             } else if ("/teachers".equals(pathInfo)) {
                 List<User> teachers = userDAO.findByRole("teacher");
+                // Filter only approved teachers
+                teachers.removeIf(user -> !"approved".equals(user.getStatus()));
                 response.getWriter().write(objectMapper.writeValueAsString(teachers));
             } else {
                 response.setStatus(HttpServletResponse.SC_NOT_FOUND);
@@ -60,6 +74,14 @@ public class AdminServlet extends HttpServlet {
         } catch (Exception e) {
             e.printStackTrace();
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            try {
+                Map<String, Object> errorMap = new HashMap<>();
+                errorMap.put("error", e.getMessage());
+                errorMap.put("type", e.getClass().getSimpleName());
+                response.getWriter().write(objectMapper.writeValueAsString(errorMap));
+            } catch (Exception ex) {
+                response.getWriter().write("{\"error\":\"Internal server error\"}");
+            }
         }
     }
 
@@ -78,18 +100,58 @@ public class AdminServlet extends HttpServlet {
                 String userId = request.getParameter("userId");
                 String adminUsername = request.getParameter("adminUsername");
                 
+                System.out.println("🔍 DEBUG: Starting user approval process...");
+                System.out.println("🔍 DEBUG: User ID: " + userId);
+                System.out.println("🔍 DEBUG: Admin: " + adminUsername);
+                
                 User user = userDAO.findById(Long.parseLong(userId));
+                System.out.println("🔍 DEBUG: User found: " + (user != null));
+                
+                if (user != null) {
+                    System.out.println("🔍 DEBUG: User details - Name: " + user.getFullName() + ", Email: " + user.getEmail());
+                    System.out.println("🔍 DEBUG: Email verified: " + user.isEmailVerified());
+                }
+                
                 if (user != null && user.isEmailVerified()) {
+                    System.out.println("🚀 DEBUG: User is valid and email verified, proceeding with approval...");
+                    
                     user.setStatus("approved");
                     user.setApprovedBy(adminUsername);
                     user.setApprovedDate(LocalDateTime.now());
                     userDAO.save(user);
                     
-                    // Send welcome email
-                    emailService.sendWelcomeEmail(user.getEmail(), user.getFullName(), user.getRole());
+                    System.out.println("🚀 DEBUG: User status updated to approved in database");
+                    
+                    // Send welcome email using Node.js EmailNotificationService
+                    System.out.println("📧 DEBUG: Attempting to send welcome email via Node.js service...");
+                    System.out.println("📧 DEBUG: Email address: " + user.getEmail());
+                    System.out.println("📧 DEBUG: User name: " + user.getFullName());
+                    
+                    boolean emailSent = false;
+                    try {
+                        System.out.println("📧 DEBUG: Calling emailNotificationService.sendApprovalEmail...");
+                        emailSent = emailNotificationService.sendApprovalEmail(
+                            user.getEmail(), 
+                            user.getFullName(), 
+                            null, // courseTitle not needed
+                            LocalDateTime.now().toString()
+                        );
+                        System.out.println("📧 DEBUG: Email service returned: " + emailSent);
+                    } catch (Exception emailError) {
+                        System.err.println("❌ DEBUG: Email sending failed with exception!");
+                        System.err.println("❌ DEBUG: Exception type: " + emailError.getClass().getSimpleName());
+                        System.err.println("❌ DEBUG: Exception message: " + emailError.getMessage());
+                        emailError.printStackTrace();
+                    }
                     
                     responseMap.put("success", true);
-                    responseMap.put("message", "User approved successfully and welcome email sent");
+                    if (emailSent) {
+                        System.out.println("✅ DEBUG: Email sent successfully!");
+                        responseMap.put("message", "User approved successfully and welcome email sent");
+                    } else {
+                        System.err.println("⚠️ DEBUG: Email failed to send!");
+                        responseMap.put("message", "User approved successfully (welcome email failed to send)");
+                    }
                 } else {
                     responseMap.put("success", false);
                     responseMap.put("message", "User not found or email not verified");
@@ -99,11 +161,16 @@ public class AdminServlet extends HttpServlet {
                 
                 User user = userDAO.findById(Long.parseLong(userId));
                 if (user != null) {
-                    user.setStatus("rejected");
-                    userDAO.save(user);
+                    // Delete the user from database instead of marking as rejected
+                    boolean deleted = userDAO.delete(Long.parseLong(userId));
                     
-                    responseMap.put("success", true);
-                    responseMap.put("message", "User rejected successfully");
+                    if (deleted) {
+                        responseMap.put("success", true);
+                        responseMap.put("message", "User rejected and removed from system");
+                    } else {
+                        responseMap.put("success", false);
+                        responseMap.put("message", "Failed to remove user from system");
+                    }
                 } else {
                     responseMap.put("success", false);
                     responseMap.put("message", "User not found");
@@ -115,15 +182,17 @@ public class AdminServlet extends HttpServlet {
                 Course course = courseDAO.findById(Long.parseLong(courseId));
                 User teacher = userDAO.findById(Long.parseLong(teacherId));
                 
-                if (course != null && teacher != null && "teacher".equals(teacher.getRole())) {
+                if (course != null && teacher != null && "teacher".equalsIgnoreCase(teacher.getRole())) {
                     course.setTeacherId(teacher.getId().toString());
                     course.setTeacherName(teacher.getFullName());
                     courseDAO.save(course);
                     
-                    // Send assignment notification to teacher
+                    // Send teacher assignment notification using Java EmailService
                     emailService.sendTeacherAssignmentNotification(
-                        teacher.getEmail(), teacher.getFullName(), 
-                        course.getCourseCode(), course.getCourseName()
+                        teacher.getEmail(), 
+                        teacher.getFullName(), 
+                        course.getCourseCode(),
+                        course.getCourseName()
                     );
                     
                     responseMap.put("success", true);

@@ -133,11 +133,19 @@
                 <artifactId>tomcat7-maven-plugin</artifactId>
                 <version>2.2</version>
                 <configuration>
-                    <port>8080</port>
+                    <port>8081</port>
                     <path>/</path>
                 </configuration>
             </plugin>
-        </plugins>
+            <plugin>
+              <groupId>org.codehaus.mojo</groupId>
+              <artifactId>exec-maven-plugin</artifactId>
+              <version>3.1.0</version>
+              <configuration>
+                <mainClass>com.coursemanagement.debug.FixAnnouncementsTable</mainClass>
+              </configuration>
+            </plugin>
+          </plugins>
     </build>
 </project>
 

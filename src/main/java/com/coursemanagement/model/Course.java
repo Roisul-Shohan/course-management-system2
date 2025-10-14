@@ -35,6 +35,18 @@ public class Course {
         this.createdDate = LocalDateTime.now();
         this.status = "active";
     }
+    
+    // Constructor for database usage
+    public Course(String courseCode, String courseName, String description, int credits) {
+        this.courseCode = courseCode;
+        this.courseName = courseName;
+        this.description = description;
+        this.credits = credits;
+        this.maxStudents = 50; // default
+        this.enrolledStudents = new ArrayList<>();
+        this.createdDate = LocalDateTime.now();
+        this.status = "active";
+    }
 
     // Getters and Setters
     public Long getId() { return id; }

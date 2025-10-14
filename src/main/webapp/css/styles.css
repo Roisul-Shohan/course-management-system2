@@ -305,11 +305,13 @@ body.dark-mode {
 
 /* ADMIN USER TABLE FIXES */
 .table tbody tr td {
-    color: #8b5cf6 !important; /* Purple color for better visibility */
+    color: #8b5cf6 !important;
+    /* Purple color for better visibility */
 }
 
 .dark-mode .table tbody tr td {
-    color: #a855f7 !important; /* Lighter purple for dark mode */
+    color: #a855f7 !important;
+    /* Lighter purple for dark mode */
 }
 
 .table tbody tr:hover td {
@@ -701,7 +703,8 @@ body.dark-mode {
 
 /* TAB SELECTOR DARK MODE STYLES - FORCE OVERRIDE */
 body.dark-mode .nav-tabs {
-    background-color: #1e3a8a !important; /* Navy blue background */
+    background-color: #1e3a8a !important;
+    /* Navy blue background */
     border-bottom: 1px solid #1e3a8a !important;
     border-radius: 8px 8px 0 0 !important;
     padding: 8px !important;
@@ -715,8 +718,10 @@ body.dark-mode .nav-tabs .nav-item {
 body.dark-mode .nav-tabs .nav-item .nav-link,
 body.dark-mode .nav-tabs .nav-link,
 body.dark-mode #approvalTabs .nav-link {
-    background-color: #1e3a8a !important; /* Navy blue background */
-    color: #a855f7 !important; /* Purple font color */
+    background-color: #1e3a8a !important;
+    /* Navy blue background */
+    color: #a855f7 !important;
+    /* Purple font color */
     border: 1px solid #1e3a8a !important;
     border-radius: 6px 6px 0 0 !important;
     margin-right: 2px !important;
@@ -727,16 +732,20 @@ body.dark-mode #approvalTabs .nav-link {
 body.dark-mode .nav-tabs .nav-item .nav-link:hover,
 body.dark-mode .nav-tabs .nav-link:hover,
 body.dark-mode #approvalTabs .nav-link:hover {
-    background-color: #1e40af !important; /* Slightly lighter navy on hover */
-    color: #c084fc !important; /* Lighter purple on hover */
+    background-color: #1e40af !important;
+    /* Slightly lighter navy on hover */
+    color: #c084fc !important;
+    /* Lighter purple on hover */
     border-color: #1e40af !important;
 }
 
 body.dark-mode .nav-tabs .nav-item .nav-link.active,
 body.dark-mode .nav-tabs .nav-link.active,
 body.dark-mode #approvalTabs .nav-link.active {
-    background-color: #1e3a8a !important; /* Keep navy background */
-    color: #e879f9 !important; /* Even lighter purple for active state */
+    background-color: #1e3a8a !important;
+    /* Keep navy background */
+    color: #e879f9 !important;
+    /* Even lighter purple for active state */
     border-color: #1e3a8a !important;
     border-bottom-color: #1e3a8a !important;
 }
@@ -851,4 +860,157 @@ body.dark-mode #approvalTabs .nav-link.active {
     color: #ffffff !important;
     transform: translateY(-1px) !important;
     box-shadow: 0 4px 12px rgba(31, 41, 55, 0.4) !important;
+}
+
+/* Success Modal Styles */
+#successModal .modal-content {
+    border-radius: var(--border-radius);
+    box-shadow: var(--box-shadow);
+    border: none;
+    background: linear-gradient(135deg, var(--bg-primary) 0%, #f8fafc 100%);
+}
+
+#successModal .modal-header {
+    background: var(--gradient-success);
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    border-bottom: none;
+    color: white;
+    padding: 1.5rem;
+}
+
+#successModal .modal-title {
+    font-weight: 700;
+    font-size: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+#successModal .modal-title i {
+    font-size: 1.5rem;
+}
+
+#successModal .modal-body {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    line-height: 1.6;
+}
+
+#successModal .modal-body br {
+    display: block;
+    margin: 0.5rem 0;
+}
+
+#successModal .modal-body i {
+    font-size: 1.5rem;
+    margin-right: 0.5rem;
+}
+
+#successModal .modal-footer {
+    border-top: none;
+    padding: 1rem 2rem 2rem;
+    justify-content: center;
+}
+
+#successModal .btn-success {
+    background: var(--gradient-success);
+    border: none;
+    padding: 0.75rem 2rem;
+    font-weight: 600;
+    border-radius: 50px;
+    transition: var(--transition);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+#successModal .btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+}
+
+.dark-mode #successModal .modal-content {
+    background: linear-gradient(135deg, var(--dark-bg-card) 0%, #2d3748 100%);
+}
+
+.dark-mode #successModal .modal-header {
+    background: var(--dark-gradient-success);
+}
+
+.dark-mode #successModal .modal-body {
+    color: var(--dark-text-primary);
+}
+
+.dark-mode #successModal .btn-success {
+    background: var(--dark-gradient-success);
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+.dark-mode #successModal .btn-success:hover {
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+}
+
+/* Modal Animation */
+#successModal {
+    animation: modalFadeIn 0.3s ease-out;
+}
+
+@keyframes modalFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-20px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Student Action Center Dark Mode Styles */
+.dark-mode .dark-mode-header {
+    background: var(--dark-bg-card) !important;
+    border-color: var(--dark-border-color) !important;
+}
+
+.dark-mode .dark-mode-body {
+    background: var(--dark-bg-secondary) !important;
+}
+
+.dark-mode .dark-mode-text {
+    color: var(--dark-text-primary) !important;
+}
+
+.dark-mode .dark-mode-text-muted {
+    color: var(--dark-text-secondary) !important;
+}
+
+.dark-mode .dark-mode-card {
+    background: var(--dark-bg-card) !important;
+    box-shadow: 0 2px 8px var(--dark-shadow-color) !important;
+}
+
+.dark-mode .dark-mode-card:hover {
+    box-shadow: 0 8px 24px var(--dark-shadow-color) !important;
+}
+
+/* Icon backgrounds for dark mode */
+.dark-mode .dark-mode-icon-bg-blue {
+    background: rgba(33, 150, 243, 0.2) !important;
+}
+
+.dark-mode .dark-mode-icon-bg-green {
+    background: rgba(76, 175, 80, 0.2) !important;
+}
+
+.dark-mode .dark-mode-icon-bg-orange {
+    background: rgba(255, 152, 0, 0.2) !important;
+}
+
+.dark-mode .dark-mode-icon-bg-red {
+    background: rgba(244, 67, 54, 0.2) !important;
+}
+
+.dark-mode .dark-mode-icon-bg-purple {
+    background: rgba(156, 39, 176, 0.2) !important;
 }

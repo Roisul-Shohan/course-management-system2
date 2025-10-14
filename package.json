@@ -1,24 +1,25 @@
 {
-  "name": "course-management-email",
+  "name": "course-management-email-backend",
   "version": "1.0.0",
-  "description": "Email service for course management system",
+  "description": "Email backend service for Course Management System",
   "main": "email-backend.js",
   "scripts": {
     "start": "node email-backend.js",
-    "email": "node email-backend.js",
     "dev": "nodemon email-backend.js"
   },
   "dependencies": {
     "body-parser": "^1.20.2",
     "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "nodemailer": "^6.10.1"
+    "express": "^4.18.2",
+    "mysql2": "^3.14.5",
+    "nodemailer": "^6.9.7"
   },
   "keywords": [
     "email",
-    "nodejs",
-    "express"
+    "verification",
+    "course",
+    "management"
   ],
-  "author": "",
-  "license": "ISC"
+  "author": "Course Management System",
+  "license": "MIT"
 }

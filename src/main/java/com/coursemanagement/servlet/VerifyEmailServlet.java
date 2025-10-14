@@ -1,6 +1,6 @@
 package com.coursemanagement.servlet;
 
-import com.coursemanagement.dao.UserDAO;
+import com.coursemanagement.dao.UserDAOMySQL;
 import com.coursemanagement.model.User;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -16,12 +16,12 @@ import java.util.Map;
 
 @WebServlet("/api/verify-email")
 public class VerifyEmailServlet extends HttpServlet {
-    private UserDAO userDAO;
+    private UserDAOMySQL userDAO;
     private ObjectMapper objectMapper;
 
     @Override
     public void init() throws ServletException {
-        userDAO = new UserDAO();
+        userDAO = new UserDAOMySQL();
         objectMapper = new ObjectMapper();
     }
 
@@ -45,10 +45,17 @@ public class VerifyEmailServlet extends HttpServlet {
                 return;
             }
 
-            // Find user by verification code
-            User user = userDAO.findByVerificationCode(verificationCode);
+            // Find user by ID first, then validate verification code
+            User user = userDAO.findById(Long.parseLong(userId));
             
-            if (user == null || !user.getId().equals(Long.parseLong(userId))) {
+            if (user == null) {
+                responseMap.put("success", false);
+                responseMap.put("message", "User not found");
+                response.getWriter().write(objectMapper.writeValueAsString(responseMap));
+                return;
+            }
+            
+            if (user.getVerificationCode() == null || !user.getVerificationCode().equals(verificationCode)) {
                 responseMap.put("success", false);
                 responseMap.put("message", "Invalid verification code");
                 response.getWriter().write(objectMapper.writeValueAsString(responseMap));

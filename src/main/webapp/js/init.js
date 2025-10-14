@@ -9,116 +9,25 @@ function initializeSystem() {
     localStorage.setItem('courses', JSON.stringify([]));
     localStorage.setItem('pendingUsers', JSON.stringify([]));
 
-    // Initialize with sample data if no data exists
+    // Initialize empty data structures if they don't exist
     if (!localStorage.getItem('courses')) {
-        const sampleCourses = [
-            {
-                id: 1,
-                code: 'CS101',
-                title: 'Introduction to Computer Science',
-                teacherName: 'Dr. Smith',
-                credits: 3,
-                description: 'Basic concepts of computer science and programming.',
-                students: [
-                    { id: 3, username: 'student1', fullName: 'John Student', enrollmentDate: '2024-01-15' }
-                ]
-            },
-            {
-                id: 2,
-                code: 'MATH201',
-                title: 'Calculus II',
-                teacherName: 'Prof. Johnson',
-                credits: 4,
-                description: 'Advanced calculus concepts including integration and series.',
-                students: []
-            },
-            {
-                id: 3,
-                code: 'ENG101',
-                title: 'English Composition',
-                teacherName: 'Dr. Williams',
-                credits: 3,
-                description: 'Writing and composition skills for academic success.',
-                students: [
-                    { id: 3, username: 'student1', fullName: 'John Student', enrollmentDate: '2024-01-20' }
-                ]
-            }
-        ];
-        localStorage.setItem('courses', JSON.stringify(sampleCourses));
+        localStorage.setItem('courses', JSON.stringify([]));
     }
 
-    // Initialize sample grades
     if (!localStorage.getItem('grades')) {
-        const sampleGrades = {
-            1: { 3: '85' }, // CS101: student1 has 85%
-            3: { 3: '92' }  // ENG101: student1 has 92%
-        };
-        localStorage.setItem('grades', JSON.stringify(sampleGrades));
+        localStorage.setItem('grades', JSON.stringify({}));
     }
 
-    // Initialize sample assignments
     if (!localStorage.getItem('assignments')) {
-        const sampleAssignments = [
-            {
-                id: 1,
-                courseId: 1,
-                title: 'Programming Assignment 1',
-                description: 'Create a simple calculator program using Python',
-                dueDate: '2024-02-15',
-                teacherName: 'Dr. Smith'
-            },
-            {
-                id: 2,
-                courseId: 3,
-                title: 'Essay on Literature',
-                description: 'Write a 500-word essay on modern literature',
-                dueDate: '2024-02-20',
-                teacherName: 'Dr. Williams'
-            }
-        ];
-        localStorage.setItem('assignments', JSON.stringify(sampleAssignments));
+        localStorage.setItem('assignments', JSON.stringify([]));
     }
 
-    // Initialize sample announcements
     if (!localStorage.getItem('announcements')) {
-        const sampleAnnouncements = [
-            {
-                id: 1,
-                message: 'Welcome to the new semester! Please check your course materials.',
-                teacherName: 'Dr. Smith',
-                date: new Date().toISOString(),
-                targetStudents: ['all']
-            },
-            {
-                id: 2,
-                message: 'Midterm exam scheduled for next week. Please prepare accordingly.',
-                teacherName: 'Dr. Williams',
-                date: new Date().toISOString(),
-                targetStudents: [3]
-            }
-        ];
-        localStorage.setItem('announcements', JSON.stringify(sampleAnnouncements));
+        localStorage.setItem('announcements', JSON.stringify([]));
     }
 
-    // Initialize sample office hours
     if (!localStorage.getItem('officeHours')) {
-        const sampleOfficeHours = [
-            {
-                id: 1,
-                teacherName: 'Dr. Smith',
-                date: '2024-02-10',
-                time: '2:00 PM - 4:00 PM',
-                location: 'Room 205, Computer Science Building'
-            },
-            {
-                id: 2,
-                teacherName: 'Dr. Williams',
-                date: '2024-02-12',
-                time: '10:00 AM - 12:00 PM',
-                location: 'Room 301, English Department'
-            }
-        ];
-        localStorage.setItem('officeHours', JSON.stringify(sampleOfficeHours));
+        localStorage.setItem('officeHours', JSON.stringify([]));
     }
 
     console.log('System initialized with clean slate - only admin account exists');
@@ -165,19 +74,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Function to reset system to initial state (can be called manually)
-function resetSystem() {
-    if (confirm('This will clear all data and reset the system to initial state. Only admin account will remain. Are you sure?')) {
-        initializeSystem();
-        alert('System has been reset to initial state.');
-
-        // Reload page if on admin page
-        if (window.location.pathname.includes('admin.html')) {
-            window.location.reload();
-        }
-    }
-}
+// resetSystem function moved to admin.html for better global accessibility
 
 // Export functions for use in other scripts
 window.initializeSystem = initializeSystem;
-window.resetSystem = resetSystem;
+// resetSystem is now defined in admin.html for global accessibility

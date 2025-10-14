@@ -11,6 +11,7 @@ public class Announcement {
     private String title;
     private String content;
     private String priority; // high, medium, low
+    private boolean urgent; // true for urgent announcements
     private LocalDateTime createdDate;
     private boolean emailSent;
 
@@ -26,6 +27,7 @@ public class Announcement {
         this.title = title;
         this.content = content;
         this.priority = priority;
+        this.urgent = "high".equalsIgnoreCase(priority);
         this.createdDate = LocalDateTime.now();
         this.emailSent = false;
     }
@@ -57,6 +59,9 @@ public class Announcement {
 
     public LocalDateTime getCreatedDate() { return createdDate; }
     public void setCreatedDate(LocalDateTime createdDate) { this.createdDate = createdDate; }
+
+    public boolean isUrgent() { return urgent; }
+    public void setUrgent(boolean urgent) { this.urgent = urgent; }
 
     public boolean isEmailSent() { return emailSent; }
     public void setEmailSent(boolean emailSent) { this.emailSent = emailSent; }

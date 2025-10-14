@@ -1,6 +1,7 @@
 package com.coursemanagement.model;
 
 import java.time.LocalDateTime;
+import com.fasterxml.jackson.annotation.JsonAlias;
 
 public class User {
     private Long id;
@@ -14,7 +15,10 @@ public class User {
     private String status; // pending, approved, rejected
     private boolean emailVerified;
     private String verificationCode;
+    @JsonAlias("createdDate")
     private LocalDateTime registrationDate;
+    private String passwordResetToken;
+    private LocalDateTime passwordResetExpiry;
     private String approvedBy;
     private LocalDateTime approvedDate;
     private LocalDateTime verificationCodeExpiry;
@@ -83,4 +87,10 @@ public class User {
     public void setVerificationCodeExpiry(LocalDateTime verificationCodeExpiry) { 
         this.verificationCodeExpiry = verificationCodeExpiry; 
     }
+
+    public String getPasswordResetToken() { return passwordResetToken; }
+    public void setPasswordResetToken(String passwordResetToken) { this.passwordResetToken = passwordResetToken; }
+
+    public LocalDateTime getPasswordResetExpiry() { return passwordResetExpiry; }
+    public void setPasswordResetExpiry(LocalDateTime passwordResetExpiry) { this.passwordResetExpiry = passwordResetExpiry; }
 }

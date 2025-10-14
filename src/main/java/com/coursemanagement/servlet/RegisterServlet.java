@@ -1,8 +1,8 @@
 package com.coursemanagement.servlet;
 
-import com.coursemanagement.dao.UserDAO;
+import com.coursemanagement.dao.UserDAOMySQL;
 import com.coursemanagement.model.User;
-import com.coursemanagement.service.EmailService;
+import com.coursemanagement.service.EmailNotificationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.mindrot.jbcrypt.BCrypt;
 
@@ -18,14 +18,14 @@ import java.util.Map;
 
 @WebServlet("/api/register")
 public class RegisterServlet extends HttpServlet {
-    private UserDAO userDAO;
-    private EmailService emailService;
+    private UserDAOMySQL userDAO;
+    private EmailNotificationService emailService;
     private ObjectMapper objectMapper;
 
     @Override
     public void init() throws ServletException {
-        userDAO = new UserDAO();
-        emailService = new EmailService();
+        userDAO = new UserDAOMySQL();
+        emailService = new EmailNotificationService();
         objectMapper = new ObjectMapper();
     }
 
@@ -78,24 +78,26 @@ public class RegisterServlet extends HttpServlet {
             // Create new user
             User user = new User(fullName, email, username, hashedPassword, role, phone, department);
             
-            // Generate verification code
-            String verificationCode = emailService.generateVerificationCode();
+            // Generate verification code (6 digits)
+            String verificationCode = String.format("%06d", (int)(Math.random() * 1000000));
             user.setVerificationCode(verificationCode);
             user.setVerificationCodeExpiry(LocalDateTime.now().plusMinutes(15));
 
-            // Save user
-            userDAO.save(user);
+            // Save user to database (unverified status)
+            User savedUser = userDAO.save(user);
 
-            // Send verification email
+            // Send verification email via Node.js service
             boolean emailSent = emailService.sendVerificationEmail(email, fullName, verificationCode);
 
             if (emailSent) {
                 responseMap.put("success", true);
                 responseMap.put("message", "Registration successful! Please check your email for verification code.");
-                responseMap.put("userId", user.getId());
+                responseMap.put("userId", savedUser.getId());
             } else {
+                // If email sending fails, delete the user from database
+                userDAO.delete(savedUser.getId());
                 responseMap.put("success", false);
-                responseMap.put("message", "Registration failed. Could not send verification email.");
+                responseMap.put("message", "Registration failed. Could not send verification email. Please try again.");
             }
 
             response.getWriter().write(objectMapper.writeValueAsString(responseMap));
