@@ -239,6 +239,21 @@ The system includes professional HTML email templates for:
 
 *Note: Demo may take a few seconds to load on first visit as the server wakes up.*
 
+### Demo Status: 🔄 Deploying
+The live demo is currently being deployed. To deploy your own instance:
+
+1. **Fork this repository**
+2. **Deploy to Railway** (Free & Easy):
+   - Sign up at [Railway.app](https://railway.app)
+   - Connect your GitHub fork
+   - Add MySQL database
+   - Set environment variables for email
+   - Get your live URL instantly!
+
+3. **Or deploy to Heroku**:
+   - Follow the deployment guide below
+   - Use free tier for demo purposes
+
 ### Demo Credentials
 - **Admin**: username: `admin`, password: `admin123`
 - **Teacher**: Register a new teacher account and get admin approval
