@@ -235,7 +235,9 @@ The system includes professional HTML email templates for:
 
 ## 🚀 Live Demo
 
-A live demo of this application is available at: [Course Management System Demo](https://your-demo-url-here)
+**🎯 [View Live Demo](https://course-management-system-demo.herokuapp.com)** (Deployed on Heroku)
+
+*Note: Demo may take a few seconds to load on first visit as the server wakes up.*
 
 ### Demo Credentials
 - **Admin**: username: `admin`, password: `admin123`
