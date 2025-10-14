@@ -290,17 +290,3 @@ The live demo is currently being deployed. To deploy your own instance:
    ```
 6. **Deploy**: `git push heroku main`
 7. **Open**: `heroku open`
-
-## Contributing
-
-1. Fork the repository
-2. Create feature branch
-3. Make changes with proper testing
-4. Submit pull request
-
-## License
-
-This project is licensed under the MIT License.
-#   c o u r s e - m a n a g e m e n t - s y s t e m 2 
- 
- "# course-management-system" 
