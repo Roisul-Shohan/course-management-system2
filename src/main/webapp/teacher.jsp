@@ -136,9 +136,9 @@
                         console.warn('Session keep-alive failed:', e);
                     }
                 }, 4 * 60 * 1000); // Check every 4 minutes (less frequent)
-                // Apply saved theme
-                const settings = JSON.parse(localStorage.getItem('systemSettings') || '{}');
-                applyTheme(settings.darkMode || false);
+                // Apply saved theme (stored as simple darkMode flag)
+                const darkMode = localStorage.getItem('darkMode') === 'true';
+                applyTheme(darkMode);
 
                 // Check for stored teacher session first (supports concurrent sessions)
                 const storedTeacherUser = localStorage.getItem('teacherUser');

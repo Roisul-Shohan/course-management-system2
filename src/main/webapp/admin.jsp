@@ -145,8 +145,7 @@
                                 Approvals</button>
                             <button class="btn btn-primary w-100 mb-2" onclick="showAllUsersModal()">All User
                                 Details</button>
-                            <button class="btn btn-info w-100 mb-2" onclick="showSystemSettingsModal()">System
-                                Settings</button>
+                            <!-- System Settings removed -->
                             <button class="btn btn-secondary w-100" onclick="toggleDarkMode()">
                                 <i class="fas fa-moon"></i> Toggle Dark Mode
                             </button>
@@ -157,113 +156,9 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-        <script src="js/init.js"></script>
-
-        <!-- All Users Modal -->
-        <div class="modal fade" id="allUsersModal" tabindex="-1">
-            <div class="modal-dialog modal-xl">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title"><i class="fas fa-users"></i> All User Registration Details</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <ul class="nav nav-tabs" id="allUsersTabs">
-                            <li class="nav-item">
-                                <a class="nav-link active" data-bs-toggle="tab" href="#allUsersTab">All Users</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#pendingDetailsTab">Pending Users</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#approvedDetailsTab">Approved Users</a>
-                            </li>
-                        </ul>
-
-                        <div class="tab-content mt-3">
-                            <div class="tab-pane fade show active" id="allUsersTab">
-                                <div class="mb-3">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <input type="text" id="userSearchInput" class="form-control"
-                                                placeholder="Search users by name, email, username, or department...">
-                                        </div>
-                                        <div class="col-md-3">
-                                            <select id="roleFilter" class="form-select">
-                                                <option value="">All Roles</option>
-                                                <option value="admin">Admin</option>
-                                                <option value="teacher">Teacher</option>
-                                                <option value="student">Student</option>
-                                            </select>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <select id="statusFilter" class="form-select">
-                                                <option value="">All Status</option>
-                                                <option value="pending">Pending</option>
-                                                <option value="approved">Approved</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div id="allUsersList">
-                                    <!-- All users will be loaded here -->
-                                </div>
-                            </div>
-                            <div class="tab-pane fade" id="pendingDetailsTab">
-                                <div id="pendingDetailsUsersList">
-                                    <!-- Pending users details will be loaded here -->
-                                </div>
-                            </div>
-                            <div class="tab-pane fade" id="approvedDetailsTab">
-                                <div id="approvedDetailsUsersList">
-                                    <!-- Approved users details will be loaded here -->
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-success" onclick="exportAllUsersData()">
-                            <i class="fas fa-download"></i> Export Data
-                        </button>
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                    </div>
-                </div>
-            </div>
+        // System settings UI removed. Dark mode can still be toggled via Toggle Dark Mode button.
         </div>
-
-        <!-- User Approval Modal -->
-        <div class="modal fade" id="userApprovalModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">User Approval Management</h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <ul class="nav nav-tabs" id="approvalTabs">
-                            <li class="nav-item">
-                                <a class="nav-link active" data-bs-toggle="tab" href="#pendingTab">Pending Approvals</a>
-                            </li>
-                            <li class="nav-item">
-                                <a class="nav-link" data-bs-toggle="tab" href="#approvedTab">Approved Users</a>
-                            </li>
-                        </ul>
-
-                        <div class="tab-content mt-3">
-                            <div class="tab-pane fade show active" id="pendingTab">
-                                <div id="pendingUsersList">
-                                    <!-- Pending users will be loaded here -->
-                                </div>
-                            </div>
-                            <div class="tab-pane fade" id="approvedTab">
-                                <div id="approvedUsersList">
-                                    <!-- Approved users will be loaded here -->
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        </div>
         </div>
 
         <script>
@@ -776,11 +671,10 @@
                     } else {
                         alert('Error deactivating user: Server error');
                     }
-                }
                 } catch (error) {
-                console.error('Error deactivating user:', error);
-                alert('Error deactivating user: ' + error.message);
-            }
+                    console.error('Error deactivating user:', error);
+                    alert('Error deactivating user: ' + error.message);
+                }
             }
 
             // Update dashboard stats
@@ -1364,7 +1258,6 @@
                     alert('Error deleting course: ' + error.message);
                 }
             }
-            }
 
             async function editCourse(courseId) {
                 try {
@@ -1608,111 +1501,6 @@
                 alert(report);
             }
 
-            async function showSystemSettingsModal() {
-                try {
-                    console.log('⚙️ Loading system settings from database...');
-
-                    // Fetch current settings from backend
-                    const response = await fetch('/api/system/settings', {
-                        method: 'GET'
-                    });
-
-                    let settings = {};
-                    if (response.ok) {
-                        settings = await response.json();
-                        console.log('✅ Settings loaded from database:', settings);
-                    } else {
-                        console.warn('⚠️ Failed to load settings from database, using defaults');
-                    }
-
-                    // Populate the modal with current settings
-                    document.getElementById('maxStudentsPerCourse').value = settings.max_students_per_course || '';
-                    document.getElementById('registrationEnabled').checked = settings.registration_enabled !== false;
-                    document.getElementById('autoApproveTeachers').checked = settings.auto_approve_teachers || false;
-                    document.getElementById('autoApproveStudents').checked = settings.auto_approve_students || false;
-                    document.getElementById('darkMode').checked = settings.dark_mode || false;
-                    document.getElementById('maintenanceMode').checked = settings.maintenance_mode || false;
-
-                    // Show the modal
-                    new bootstrap.Modal(document.getElementById('systemSettingsModal')).show();
-
-                } catch (error) {
-                    console.error('Error loading system settings:', error);
-                    alert('❌ Error loading system settings: ' + error.message);
-                }
-            }
-
-            async function saveSystemSettings() {
-                try {
-                    console.log('💾 Saving system settings to database...');
-
-                    const maxStudents = document.getElementById('maxStudentsPerCourse').value;
-                    const registrationEnabled = document.getElementById('registrationEnabled').checked;
-                    const autoApproveTeachers = document.getElementById('autoApproveTeachers').checked;
-                    const autoApproveStudents = document.getElementById('autoApproveStudents').checked;
-                    const darkMode = document.getElementById('darkMode').checked;
-                    const maintenanceMode = document.getElementById('maintenanceMode').checked;
-
-                    console.log('Settings to save:', {
-                        maxStudents, registrationEnabled, autoApproveTeachers,
-                        autoApproveStudents, darkMode, maintenanceMode
-                    });
-
-                    // Prepare form data for backend API
-                    const params = new URLSearchParams();
-                    if (maxStudents && maxStudents !== '') {
-                        params.append('maxStudentsPerCourse', maxStudents);
-                    }
-                    if (registrationEnabled) params.append('registrationEnabled', 'true');
-                    if (autoApproveTeachers) params.append('autoApproveTeachers', 'true');
-                    if (autoApproveStudents) params.append('autoApproveStudents', 'true');
-                    if (darkMode) params.append('darkMode', 'true');
-                    if (maintenanceMode) params.append('maintenanceMode', 'true');
-                    params.append('updatedBy', 'admin');
-
-                    // Save to backend API
-                    const response = await fetch('/api/system/settings', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'
-                        },
-                        body: params.toString()
-                    });
-
-                    if (response.ok) {
-                        const result = await response.json();
-                        console.log('✅ Settings saved successfully:', result);
-
-                        if (result.success) {
-                            // Apply theme immediately
-                            applyTheme(darkMode);
-
-                            // Close modal
-                            const modal = bootstrap.Modal.getInstance(document.getElementById('systemSettingsModal'));
-                            if (modal) modal.hide();
-
-                            // Show success message
-                            alert('✅ System settings updated successfully!');
-
-                            // Show specific feedback for important settings
-                            if (maintenanceMode) {
-                                alert('⚠️ MAINTENANCE MODE ENABLED\nThe system is now in maintenance mode. Regular users will be blocked from accessing the system.');
-                            }
-
-                        } else {
-                            alert('❌ Failed to save settings: ' + result.message);
-                        }
-                    } else {
-                        const errorText = await response.text();
-                        console.error('❌ Server error:', errorText);
-                        alert('❌ Failed to save settings: Server error ' + response.status);
-                    }
-
-                } catch (error) {
-                    console.error('Error saving system settings:', error);
-                    alert('❌ Error saving system settings: ' + error.message);
-                }
-            }
 
             function applyTheme(isDarkMode) {
                 const body = document.body;
@@ -2040,93 +1828,7 @@
             </div>
         </div>
 
-        <!-- System Settings Modal -->
-        <div class="modal fade" id="systemSettingsModal" tabindex="-1">
-            <div class="modal-dialog modal-lg">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h5 class="modal-title">
-                            <i class="fas fa-cogs"></i> System Settings
-                        </h5>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label for="maxStudentsPerCourse" class="form-label">
-                                        <i class="fas fa-users"></i> Max Students per Course
-                                    </label>
-                                    <input type="number" class="form-control" id="maxStudentsPerCourse"
-                                        placeholder="Leave empty for no limit" min="1" max="100">
-                                    <small class="text-muted">Leave empty to remove limit</small>
-                                </div>
-
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="registrationEnabled">
-                                        <label class="form-check-label" for="registrationEnabled">
-                                            <i class="fas fa-user-plus"></i> Enable New User Registrations
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="autoApproveTeachers">
-                                        <label class="form-check-label" for="autoApproveTeachers">
-                                            <i class="fas fa-chalkboard-teacher"></i> Auto-approve Teacher Registrations
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="autoApproveStudents">
-                                        <label class="form-check-label" for="autoApproveStudents">
-                                            <i class="fas fa-user-graduate"></i> Auto-approve Student Registrations
-                                        </label>
-                                    </div>
-                                </div>
-
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="darkMode">
-                                        <label class="form-check-label" for="darkMode">
-                                            <i class="fas fa-moon"></i> Dark Mode
-                                        </label>
-                                    </div>
-                                    <small class="text-muted">Switch between light and dark themes</small>
-                                </div>
-
-                                <div class="mb-3">
-                                    <div class="form-check form-switch">
-                                        <input class="form-check-input" type="checkbox" id="maintenanceMode">
-                                        <label class="form-check-label" for="maintenanceMode">
-                                            <i class="fas fa-tools"></i> System Maintenance Mode
-                                        </label>
-                                    </div>
-                                    <small class="text-muted text-danger">This will disable all user access</small>
-                                </div>
-
-                                <div class="alert alert-info">
-                                    <i class="fas fa-info-circle"></i>
-                                    <strong>Note:</strong> Changes will take effect immediately after saving.
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                        <button type="button" class="btn btn-primary" onclick="saveSystemSettings()">
-                            <i class="fas fa-save"></i> Save Settings
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <!-- System Settings modal removed -->
 
     </body>
 

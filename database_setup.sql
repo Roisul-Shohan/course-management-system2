@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS class_schedules (
 );
 
 -- Only create the admin user initially - no default courses
-INSERT INTO users (username, password, email, full_name, role, status, email_verified, registration_date) 
+INSERT INTO users (username, password, email, full_name, role, status, email_verified, registration_date)
 VALUES ('admin', '$2a$10$N9qo8uLOickgx2ZMRZoMye.Uo0yCQRjbGbD7mqphGSSqb83MS6E1W', 'admin@coursemanagement.com', 'System Administrator', 'admin', 'approved', TRUE, NOW())
 ON DUPLICATE KEY UPDATE username = username;
 

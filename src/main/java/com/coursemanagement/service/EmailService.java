@@ -1,5 +1,7 @@
 package com.coursemanagement.service;
 
+import io.github.cdimascio.dotenv.Dotenv;
+
 import javax.mail.*;
 import javax.mail.internet.*;
 import java.util.List;
@@ -9,11 +11,12 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 public class EmailService {
-    private static final String SMTP_HOST = "smtp.gmail.com";
-    private static final String SMTP_PORT = "587";
-    private static final String EMAIL_USERNAME = "coursemanagementsystem101@gmail.com"; // Configure this
-    private static final String EMAIL_PASSWORD = "mowtrehlsdyymfve"; // Updated with working app password
-    
+    private static final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+    private static final String SMTP_HOST = dotenv.get("SMTP_HOST", "smtp.gmail.com");
+    private static final String SMTP_PORT = dotenv.get("SMTP_PORT", "587");
+    private static final String EMAIL_USERNAME = dotenv.get("EMAIL_USERNAME", "coursemanagementsystem101@gmail.com");
+    private static final String EMAIL_PASSWORD = dotenv.get("EMAIL_PASSWORD", "mowtrehlsdyymfve");
+
     private Session session;
     
     public EmailService() {

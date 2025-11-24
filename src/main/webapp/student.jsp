@@ -15,9 +15,23 @@
         <nav class="navbar navbar-expand-lg navbar-dark bg-success">
             <div class="container">
                 <a class="navbar-brand" href="#"><i class="fas fa-graduation-cap"></i> Course Management System</a>
-                <div class="navbar-nav ms-auto">
-                    <span class="navbar-text me-3">Welcome, <span id="studentName">Student</span>!</span>
-                    <a class="nav-link" href="index.jsp">Logout</a>
+                <div class="navbar-nav ms-auto d-flex align-items-center">
+                    <div class="d-flex align-items-center me-3">
+                        <div class="position-relative">
+                            <img id="navbarProfilePic"
+                                src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMjAiIGZpbGw9IiMyOGE3NDUiLz4KPHRleHQgeD0iMjAiIHk9IjI3IiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5VPC90ZXh0Pgo8L3N2Zz4="
+                                class="rounded-circle border border-2 border-white me-2"
+                                style="width: 40px; height: 40px; object-fit: cover; box-shadow: 0 2px 4px rgba(0,0,0,0.1);"
+                                alt="Profile">
+                            <div class="position-absolute bottom-0 end-0 bg-success rounded-circle border border-2 border-white"
+                                style="width: 12px; height: 12px;"></div>
+                        </div>
+                        <div>
+                            <div class="text-white fw-bold small mb-0">Welcome </div>
+                            <div class="text-white-50 small" id="studentName">Student</div>
+                        </div>
+                    </div>
+                    <a class="nav-link text-white" href="index.jsp">Logout</a>
                 </div>
             </div>
         </nav>
@@ -90,6 +104,12 @@
                                 onclick="console.log('🔘 Button clicked!'); openStudentActionCenter();">
                                 <i class="fas fa-graduation-cap"></i> Student Action Center
                             </button>
+                            <button class="btn btn-info w-100 mb-3" onclick="openProfileModal()">
+                                <i class="fas fa-user"></i> My Profile
+                            </button>
+                            <button class="btn btn-warning w-100 mb-3" onclick="openChangePasswordModal()">
+                                <i class="fas fa-key"></i> Change Password
+                            </button>
                             <button class="btn btn-secondary w-100" onclick="toggleDarkMode()">
                                 <i class="fas fa-moon"></i> Toggle Dark Mode
                             </button>
@@ -145,9 +165,9 @@
                         console.warn('Session keep-alive failed:', e);
                     }
                 }, 4 * 60 * 1000); // Check every 4 minutes (less frequent)
-                // Apply saved theme
-                const settings = JSON.parse(localStorage.getItem('systemSettings') || '{}');
-                applyTheme(settings.darkMode || false);
+                // Apply saved theme (stored as simple darkMode flag)
+                const darkMode = localStorage.getItem('darkMode') === 'true';
+                applyTheme(darkMode);
 
                 // Check for stored student session first (supports concurrent sessions)
                 const storedStudentUser = localStorage.getItem('studentUser');
@@ -171,6 +191,30 @@
                             // Update UI
                             document.getElementById('studentName').textContent = studentUser.fullName || studentUser.username;
                             document.title = `${studentUser.fullName || studentUser.username} - Student Dashboard - Course Management System`;
+
+                            // Always fetch fresh profile data to get updated profile picture
+                            console.log('DEBUG: Using stored session, but fetching fresh profile data...');
+                            try {
+                                const profileResponse = await fetch('/api/student/profile', { credentials: 'same-origin' });
+                                if (profileResponse.ok) {
+                                    const profileResult = await profileResponse.json();
+                                    if (profileResult.success) {
+                                        const freshUser = profileResult.user;
+                                        console.log('DEBUG: Fresh profile data:', freshUser.profilePicture ? 'has picture' : 'no picture');
+
+                                        // Update navbar with fresh profile picture
+                                        updateNavbarProfilePicture(freshUser.profilePicture, freshUser.fullName || freshUser.username);
+
+                                        // Update stored session with fresh data
+                                        studentUser.profilePicture = freshUser.profilePicture;
+                                        localStorage.setItem('studentUser', JSON.stringify(studentUser));
+                                    }
+                                }
+                            } catch (error) {
+                                console.error('Error fetching fresh profile:', error);
+                                // Fallback to stored data
+                                updateNavbarProfilePicture(studentUser.profilePicture, studentUser.fullName || studentUser.username);
+                            }
 
                             console.log('✅ Using stored student session, loading data...');
                             console.log('🔍 DEBUG: Current user in sessionStorage:', sessionStorage.getItem('currentUser'));
@@ -240,6 +284,16 @@
                             // Update UI
                             document.getElementById('studentName').textContent = user.fullName || user.username;
                             document.title = `${user.fullName || user.username} - Student Dashboard - Course Management System`;
+
+                            // Update navbar profile picture
+                            updateNavbarProfilePicture(user.profilePicture, user.fullName || user.username);
+
+                            console.log('DEBUG: Server session - profile picture:', user.profilePicture ? 'present' : 'null');
+
+                            console.log('DEBUG: Loaded profile picture from database:', user.profilePicture ? user.profilePicture.substring(0, 50) + '...' : 'null');
+                            console.log('DEBUG: User fullName:', user.fullName, 'username:', user.username);
+
+                            console.log('DEBUG: Loaded profile picture from database:', user.profilePicture);
 
                             console.log('✅ Session validated, loading student data...');
                             // Load student data from backend
@@ -1493,10 +1547,8 @@
                     body.classList.remove('light-mode');
                 }
 
-                // Save preference
-                const settings = JSON.parse(localStorage.getItem('systemSettings') || '{}');
-                settings.darkMode = !isDarkMode;
-                localStorage.setItem('systemSettings', JSON.stringify(settings));
+                // Save preference as simple flag
+                localStorage.setItem('darkMode', String(!isDarkMode));
             }
 
             function viewCourseDetailsModal(courseCode, courseName, teacherName, credits, description) {
@@ -1734,6 +1786,558 @@
                 const formContainer = document.getElementById('dropCourseModalContainer');
                 if (formContainer) {
                     document.body.removeChild(formContainer);
+                }
+            }
+
+            // Profile Management Functions
+            async function openProfileModal() {
+                console.log('🔍 Opening Profile Modal...');
+                try {
+                    // Fetch current user profile data
+                    const response = await fetch('/api/student/profile', { credentials: 'same-origin' });
+                    if (!response.ok) {
+                        throw new Error('Failed to fetch profile data');
+                    }
+
+                    const result = await response.json();
+                    if (result.success) {
+                        const user = result.user;
+                        showProfileModal(user);
+                    } else {
+                        showErrorMessage(result.message || 'Failed to load profile');
+                    }
+                } catch (error) {
+                    console.error('Error loading profile:', error);
+                    showErrorMessage('Failed to load profile. Please try again.');
+                }
+            }
+
+            function showProfileModal(user) {
+                const modalHTML = `
+                <div class="modal fade" id="profileModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                            <div class="modal-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 24px 32px; border-radius: 16px 16px 0 0;">
+                                <h5 class="modal-title fw-bold mb-0">
+                                    <i class="fas fa-user me-2"></i>My Profile
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <!-- Profile Picture Section -->
+                                <div class="text-center mb-4">
+                                    <div class="position-relative d-inline-block">
+                                        <img id="profilePicture" src="${user.profilePicture || 'data:image/svg+xml;base64,' + btoa('<svg width="150" height="150" xmlns="http://www.w3.org/2000/svg"><circle cx="75" cy="75" r="75" fill="#667eea"/><text x="75" y="85" font-family="Arial" font-size="60" fill="white" text-anchor="middle">' + (user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U') + '</text></svg>')}"
+                                                 class="rounded-circle border" style="width: 120px; height: 120px; object-fit: cover;" alt="Profile Picture">
+                                        <button class="btn btn-sm btn-primary position-absolute bottom-0 end-0 rounded-circle"
+                                                onclick="openProfilePictureModal()" style="width: 32px; height: 32px; padding: 0;">
+                                            <i class="fas fa-camera"></i>
+                                        </button>
+                                    </div>
+                                    <h4 class="mt-3 mb-1">${user.fullName || 'N/A'}</h4>
+                                    <p class="text-muted mb-0">${user.username}</p>
+                                </div>
+
+                                <!-- Profile Information -->
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Full Name</label>
+                                            <p class="mb-0" id="displayFullName">${user.fullName || 'Not set'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Username</label>
+                                            <p class="mb-0" id="displayUsername">${user.username}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Email</label>
+                                            <p class="mb-0" id="displayEmail">${user.email || 'Not set'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Phone</label>
+                                            <p class="mb-0" id="displayPhone">${user.phone || 'Not set'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Department</label>
+                                            <p class="mb-0" id="displayDepartment">${user.department || 'Not set'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Role</label>
+                                            <p class="mb-0" id="displayRole">${user.role ? user.role.charAt(0).toUpperCase() + user.role.slice(1) : 'Student'}</p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Status</label>
+                                            <p class="mb-0" id="displayStatus">
+                                                <span class="badge bg-${user.status === 'approved' ? 'success' : user.status === 'pending' ? 'warning' : 'danger'}">
+                                                    ${user.status ? user.status.charAt(0).toUpperCase() + user.status.slice(1) : 'Active'}
+                                                </span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group">
+                                            <label class="form-label fw-bold text-muted">Registration Date</label>
+                                            <p class="mb-0" id="displayRegistrationDate">${user.registrationDate ? new Date(user.registrationDate).toLocaleDateString() : 'N/A'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer" style="background: #f8f9fa; border: none; border-radius: 0 0 16px 16px; padding: 16px 32px;">
+                                <button type="button" class="btn btn-primary" onclick="openEditProfileModal()">
+                                    <i class="fas fa-edit me-2"></i>Edit Profile
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-2"></i>Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+                // Remove existing modal if present
+                const existingModal = document.getElementById('profileModal');
+                if (existingModal) existingModal.remove();
+
+                // Add modal to body and show
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                const modal = new bootstrap.Modal(document.getElementById('profileModal'));
+                modal.show();
+            }
+
+            function openEditProfileModal() {
+                // Close current profile modal
+                const profileModal = bootstrap.Modal.getInstance(document.getElementById('profileModal'));
+                if (profileModal) profileModal.hide();
+
+                // Get current values
+                const fullName = document.getElementById('displayFullName').textContent === 'Not set' ? '' : document.getElementById('displayFullName').textContent;
+                const email = document.getElementById('displayEmail').textContent === 'Not set' ? '' : document.getElementById('displayEmail').textContent;
+                const phone = document.getElementById('displayPhone').textContent === 'Not set' ? '' : document.getElementById('displayPhone').textContent;
+                const department = document.getElementById('displayDepartment').textContent === 'Not set' ? '' : document.getElementById('displayDepartment').textContent;
+
+                const modalHTML = `
+                <div class="modal fade" id="editProfileModal" tabindex="-1">
+                    <div class="modal-dialog modal-lg modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                            <div class="modal-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 24px 32px; border-radius: 16px 16px 0 0;">
+                                <h5 class="modal-title fw-bold mb-0">
+                                    <i class="fas fa-edit me-2"></i>Edit Profile
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <form id="editProfileForm">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label for="editFullName" class="form-label fw-bold">Full Name *</label>
+                                            <input type="text" class="form-control" id="editFullName" value="${fullName}" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="editEmail" class="form-label fw-bold">Email *</label>
+                                            <input type="email" class="form-control" id="editEmail" value="${email}" required>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="editPhone" class="form-label fw-bold">Phone</label>
+                                            <input type="tel" class="form-control" id="editPhone" value="${phone}">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="editDepartment" class="form-label fw-bold">Department</label>
+                                            <input type="text" class="form-control" id="editDepartment" value="${department}">
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer" style="background: #f8f9fa; border: none; border-radius: 0 0 16px 16px; padding: 16px 32px;">
+                                <button type="button" class="btn btn-success" onclick="saveProfileChanges()">
+                                    <i class="fas fa-save me-2"></i>Save Changes
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+                // Remove existing modal if present
+                const existingModal = document.getElementById('editProfileModal');
+                if (existingModal) existingModal.remove();
+
+                // Add modal to body and show
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                const modal = new bootstrap.Modal(document.getElementById('editProfileModal'));
+                modal.show();
+            }
+
+            async function saveProfileChanges() {
+                const fullName = document.getElementById('editFullName').value.trim();
+                const email = document.getElementById('editEmail').value.trim();
+                const phone = document.getElementById('editPhone').value.trim();
+                const department = document.getElementById('editDepartment').value.trim();
+
+                if (!fullName || !email) {
+                    showErrorMessage('Full Name and Email are required.');
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/api/student/profile', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            fullName: fullName,
+                            email: email,
+                            phone: phone,
+                            department: department
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        // Close edit modal
+                        const editModal = bootstrap.Modal.getInstance(document.getElementById('editProfileModal'));
+                        if (editModal) editModal.hide();
+
+                        showSuccessMessage('Profile updated successfully!');
+                        // Refresh profile modal
+                        setTimeout(() => openProfileModal(), 500);
+                    } else {
+                        showErrorMessage(result.message || 'Failed to update profile');
+                    }
+                } catch (error) {
+                    console.error('Error updating profile:', error);
+                    showErrorMessage('Failed to update profile. Please try again.');
+                }
+            }
+
+            function openChangePasswordModal() {
+                const modalHTML = `
+                <div class="modal fade" id="changePasswordModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                            <div class="modal-header bg-gradient text-white" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%); border: none; padding: 24px 32px; border-radius: 16px 16px 0 0;">
+                                <h5 class="modal-title fw-bold mb-0">
+                                    <i class="fas fa-key me-2"></i>Change Password
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <form id="changePasswordForm">
+                                    <div class="mb-3">
+                                        <label for="currentPassword" class="form-label fw-bold">Current Password *</label>
+                                        <input type="password" class="form-control" id="currentPassword" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="newPassword" class="form-label fw-bold">New Password *</label>
+                                        <input type="password" class="form-control" id="newPassword" required minlength="6">
+                                        <div class="form-text">Password must be at least 6 characters long.</div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="confirmPassword" class="form-label fw-bold">Confirm New Password *</label>
+                                        <input type="password" class="form-control" id="confirmPassword" required minlength="6">
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer" style="background: #f8f9fa; border: none; border-radius: 0 0 16px 16px; padding: 16px 32px;">
+                                <button type="button" class="btn btn-success" onclick="changePassword()">
+                                    <i class="fas fa-save me-2"></i>Change Password
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-2"></i>Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+                // Remove existing modal if present
+                const existingModal = document.getElementById('changePasswordModal');
+                if (existingModal) existingModal.remove();
+
+                // Add modal to body and show
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                const modal = new bootstrap.Modal(document.getElementById('changePasswordModal'));
+                modal.show();
+            }
+
+            async function changePassword() {
+                const currentPassword = document.getElementById('currentPassword').value;
+                const newPassword = document.getElementById('newPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    showErrorMessage('All password fields are required.');
+                    return;
+                }
+
+                if (newPassword !== confirmPassword) {
+                    showErrorMessage('New password and confirmation do not match.');
+                    return;
+                }
+
+                if (newPassword.length < 6) {
+                    showErrorMessage('New password must be at least 6 characters long.');
+                    return;
+                }
+
+                try {
+                    const response = await fetch('/api/student/change-password', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({
+                            currentPassword: currentPassword,
+                            newPassword: newPassword
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('changePasswordModal'));
+                        if (modal) modal.hide();
+
+                        showSuccessMessage('Password changed successfully!');
+                        // Clear form
+                        document.getElementById('changePasswordForm').reset();
+                    } else {
+                        showErrorMessage(result.message || 'Failed to change password');
+                    }
+                } catch (error) {
+                    console.error('Error changing password:', error);
+                    showErrorMessage('Failed to change password. Please try again.');
+                }
+            }
+
+            function openProfilePictureModal() {
+                const modalHTML = `
+                <div class="modal fade" id="profilePictureModal" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
+                            <div class="modal-header bg-gradient text-white" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border: none; padding: 24px 32px; border-radius: 16px 16px 0 0;">
+                                <h5 class="modal-title fw-bold mb-0">
+                                    <i class="fas fa-camera me-2"></i>Change Profile Picture
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-4">
+                                    <h6 class="text-center mb-3">Choose Profile Picture</h6>
+                                </div>
+
+                                <!-- File Upload Section -->
+                                <div class="mb-4">
+                                    <div class="border border-2 border-dashed border-primary rounded p-4 text-center" style="cursor: pointer;" onclick="document.getElementById('profilePictureInput').click()">
+                                        <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                                        <p class="mb-1">Click to upload from device</p>
+                                        <small class="text-muted">PNG, JPG, GIF up to 5MB</small>
+                                    </div>
+                                    <input type="file" id="profilePictureInput" accept="image/*" style="display: none;" onchange="handleFileUpload(event)">
+                                </div>
+
+                                <div class="text-center mb-3">
+                                    <small class="text-muted">or choose from placeholders</small>
+                                </div>
+
+                                <!-- Placeholder Images -->
+                                <div class="row g-2">
+                                    <div class="col-4">
+                                        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iNDAiIGN5PSI0MCIgcj0iNDAiIGZpbGw9IiM2NjdlZWEiLz48dGV4dCB4PSI0MCIgeT0iNTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSI0MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkE8L3RleHQ+PC9zdmc+" class="rounded-circle border cursor-pointer"
+                                             onclick="selectPlaceholderPicture('A')" style="cursor: pointer;">
+                                    </div>
+                                    <div class="col-4">
+                                        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iNDAiIGN5PSI0MCIgcj0iNDAiIGZpbGw9IiM3NjRiYTIiLz48dGV4dCB4PSI0MCIgeT0iNTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSI0MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkI8L3RleHQ+PC9zdmc+" class="rounded-circle border cursor-pointer"
+                                             onclick="selectPlaceholderPicture('B')" style="cursor: pointer;">
+                                    </div>
+                                    <div class="col-4">
+                                        <img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iNDAiIGN5PSI0MCIgcj0iNDAiIGZpbGw9IiNlZTVhMjQiLz48dGV4dCB4PSI0MCIgeT0iNTAiIGZvbnQtZmFtaWx5PSJBcmlhbCIgZm9udC1zaXplPSI0MCIgZmlsbD0id2hpdGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiPkM8L3RleHQ+PC9zdmc+" class="rounded-circle border cursor-pointer"
+                                             onclick="selectPlaceholderPicture('C')" style="cursor: pointer;">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer" style="background: #f8f9fa; border: none; border-radius: 0 0 16px 16px; padding: 16px 32px;">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                                    <i class="fas fa-times me-2"></i>Close
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+                // Remove existing modal if present
+                const existingModal = document.getElementById('profilePictureModal');
+                if (existingModal) existingModal.remove();
+
+                // Add modal to body and show
+                document.body.insertAdjacentHTML('beforeend', modalHTML);
+                const modal = new bootstrap.Modal(document.getElementById('profilePictureModal'));
+                modal.show();
+            }
+
+            async function selectPlaceholderPicture(letter) {
+                const colors = { 'A': '667eea', 'B': '764ba2', 'C': 'ee5a24' };
+                const newSrc = `data:image/svg+xml;base64,${btoa(`<svg width="150" height="150" xmlns="http://www.w3.org/2000/svg"><circle cx="75" cy="75" r="75" fill="#${colors[letter]}"/><text x="75" y="85" font-family="Arial" font-size="60" fill="white" text-anchor="middle">${letter}</text></svg>`)}`;
+
+                try {
+                    // Update profile picture on server
+                    const response = await fetch('/api/student/upload-profile-picture', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/x-www-form-urlencoded'
+                        },
+                        credentials: 'same-origin',
+                        body: new URLSearchParams({
+                            profilePictureUrl: newSrc
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        // Update profile picture in profile modal
+                        const profilePic = document.getElementById('profilePicture');
+                        if (profilePic) {
+                            profilePic.src = newSrc;
+                        }
+
+                        // Update navbar profile picture
+                        updateNavbarProfilePicture(newSrc);
+
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('profilePictureModal'));
+                        if (modal) modal.hide();
+
+                        showSuccessMessage('Profile picture updated successfully!');
+                    } else {
+                        showErrorMessage(result.message || 'Failed to update profile picture');
+                    }
+                } catch (error) {
+                    console.error('Error updating profile picture:', error);
+                    showErrorMessage('Failed to update profile picture. Please try again.');
+                }
+            }
+
+            async function handleFileUpload(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                console.log('File selected:', file.name, file.type, file.size);
+
+                // Validate file type
+                if (!file.type.startsWith('image/')) {
+                    showErrorMessage('Please select a valid image file.');
+                    return;
+                }
+
+                // Validate file size (2MB limit for maximum compatibility)
+                const maxSizeKB = 2048; // 2MB
+                if (file.size > maxSizeKB * 1024) {
+                    showErrorMessage(`File size must be less than ${maxSizeKB/1024}MB. Your file is ${(file.size / (1024*1024)).toFixed(2)}MB.`);
+                    return;
+                }
+
+                try {
+                    // Show loading indicator
+                    const uploadArea = event.target.parentElement;
+                    const originalContent = uploadArea.innerHTML;
+                    uploadArea.innerHTML = '<div class="text-center"><div class="spinner-border text-primary" role="status"></div><p class="mt-2">Uploading...</p></div>';
+
+                    // Convert file to base64
+                    const base64String = await fileToBase64(file);
+                    const dataUrl = `data:${file.type};base64,${base64String}`;
+
+                    console.log('Data URL length:', dataUrl.length);
+                    console.log('Data URL starts with:', dataUrl.substring(0, 50));
+
+                    // Upload to server
+                    const formData = new FormData();
+                    formData.append('imageData', dataUrl);
+                    formData.append('fileName', file.name);
+                    formData.append('fileType', file.type);
+
+                    const response = await fetch('/api/student/upload-profile-picture-file', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        body: formData
+                    });
+
+                    console.log('Upload response status:', response.status);
+
+                    const result = await response.json();
+                    console.log('Upload result:', result);
+
+                    if (result.success) {
+                        // Update profile picture in profile modal
+                        const profilePic = document.getElementById('profilePicture');
+                        if (profilePic) {
+                            profilePic.src = dataUrl;
+                        }
+
+                        // Update navbar profile picture
+                        updateNavbarProfilePicture(dataUrl);
+
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('profilePictureModal'));
+                        if (modal) modal.hide();
+
+                        showSuccessMessage('Profile picture uploaded successfully!');
+                    } else {
+                        // Restore original content
+                        uploadArea.innerHTML = originalContent;
+                        showErrorMessage(result.message || 'Failed to upload profile picture');
+                    }
+                } catch (error) {
+                    console.error('Error uploading file:', error);
+                    // Restore original content
+                    const uploadArea = event.target.parentElement;
+                    uploadArea.innerHTML = originalContent;
+                    showErrorMessage('Failed to upload profile picture. Please try again.');
+                }
+            }
+
+            function fileToBase64(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.readAsDataURL(file);
+                    reader.onload = () => {
+                        // Extract base64 string (remove data:image/...;base64, prefix)
+                        const base64 = reader.result.split(',')[1];
+                        resolve(base64);
+                    };
+                    reader.onerror = error => reject(error);
+                });
+            }
+
+            function updateNavbarProfilePicture(profilePictureUrl, fullName) {
+                const navbarPic = document.getElementById('navbarProfilePic');
+                if (navbarPic && profilePictureUrl) {
+                    navbarPic.src = profilePictureUrl;
+                    console.log('DEBUG: Updated navbar profile picture with:', profilePictureUrl.substring(0, 50) + '...');
+                } else if (navbarPic && fullName) {
+                    // Fallback to initial letter if no profile picture
+                    const initial = fullName.charAt(0).toUpperCase();
+                    navbarPic.src = `data:image/svg+xml;base64,${btoa(`<svg width="40" height="40" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="20" r="20" fill="#28a745"/><text x="20" y="27" font-family="Arial" font-size="20" fill="white" text-anchor="middle">${initial}</text></svg>`)}`;
+                    console.log('DEBUG: Set navbar to initial letter:', initial);
                 }
             }
 

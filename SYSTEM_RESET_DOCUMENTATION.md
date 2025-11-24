@@ -3,6 +3,16 @@
 ## Overview
 The System Reset functionality allows administrators to completely reset the Course Management System database, removing all data except admin accounts.
 
+## System Settings Removal
+The system settings functionality has been completely removed from the project. This includes:
+- SystemSettings model class
+- SystemSettingsServlet
+- System settings UI components
+- System settings database table
+- All related API endpoints and JavaScript functions
+
+The system now operates without configurable system settings. Dark mode can still be toggled via the "Toggle Dark Mode" button in the admin dashboard.
+
 ## What Gets Deleted
 When the system reset is executed, the following data is permanently deleted from the MySQL database:
 - ✅ **All Courses** - Every course record is removed

@@ -56,7 +56,7 @@
 
                     <div class="form-group">
                         <i class="fas fa-users"></i>
-                        <select class="form-select" id="role" name="role" required>
+                        <select class="form-select" id="role" name="role" required style="padding-left: 45px;">
                             <option value="">Select Role</option>
                             <option value="teacher">Teacher</option>
                             <option value="student">Student</option>
@@ -109,7 +109,7 @@
                 </form>
 
                 <div class="signup-link">
-                    Already have an account? <a href="index.jsp">Login here</a>
+                    Already have an account? <a href="signin.jsp">Login here</a>
                 </div>
 
                 <div class="mt-3 text-center">

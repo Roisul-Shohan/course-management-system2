@@ -1,13 +1,16 @@
 package com.coursemanagement.util;
 
+import io.github.cdimascio.dotenv.Dotenv;
+
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DatabaseConnection {
-    private static final String DB_URL = "jdbc:mysql://localhost:3306/course_management?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true";
-    private static final String DB_USERNAME = "root";
-    private static final String DB_PASSWORD = "ilovemysql";
+    private static final Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
+    private static final String DB_URL = dotenv.get("DB_URL", "jdbc:mysql://localhost:3306/course_management_system?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true");
+    private static final String DB_USERNAME = dotenv.get("DB_USERNAME", "root");
+    private static final String DB_PASSWORD = dotenv.get("DB_PASSWORD", "ilovemysql");
     
     static {
         try {

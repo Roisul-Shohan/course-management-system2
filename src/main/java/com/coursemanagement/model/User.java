@@ -22,6 +22,7 @@ public class User {
     private String approvedBy;
     private LocalDateTime approvedDate;
     private LocalDateTime verificationCodeExpiry;
+    private String profilePicture;
 
     // Constructors
     public User() {}
@@ -93,4 +94,7 @@ public class User {
 
     public LocalDateTime getPasswordResetExpiry() { return passwordResetExpiry; }
     public void setPasswordResetExpiry(LocalDateTime passwordResetExpiry) { this.passwordResetExpiry = passwordResetExpiry; }
+
+    public String getProfilePicture() { return profilePicture; }
+    public void setProfilePicture(String profilePicture) { this.profilePicture = profilePicture; }
 }

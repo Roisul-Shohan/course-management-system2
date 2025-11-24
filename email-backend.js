@@ -25,6 +25,7 @@ const transporter = nodemailer.createTransport({
 // Log configuration status
 console.log('Email configuration:');
 console.log(`- Gmail account: ${transporter.options.auth.user}`);
+console.log(`- SMTP Host: ${transporter.options.host}:${transporter.options.port}`);
 console.log('Email verification system is configured and ready to use.');
 
 // Test SMTP connection on startup with detailed logging
